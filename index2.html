@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>AURA OMEGA: FINAL REBUILD</title>
+    <style>
+        :root { --neon: #00f2fe; --pink: #ff00ff; --bg: #050508; }
+        body, html { margin: 0; padding: 0; background: var(--bg); color: white; font-family: sans-serif; overflow: hidden; }
+        #game-container { position: relative; width: 400px; height: 100vh; margin: 0 auto; background: #0a0a0f; border: 2px solid #222; }
+        .lane { position: absolute; top: 0; width: 100px; height: 100%; border-right: 1px solid #1a1a1a; }
+        .tile { position: absolute; width: 98px; height: 150px; background: linear-gradient(var(--neon), var(--pink)); border-radius: 5px; box-shadow: 0 0 15px var(--neon); }
+        #menu { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .btn { border: 2px solid var(--neon); background: none; color: var(--neon); padding: 20px; margin: 10px; cursor: pointer; width: 300px; font-size: 18px; }
+        #score { position: absolute; top: 20px; left: 20px; font-size: 40px; color: var(--neon); z-index: 50; }
+        .hit-line { position: absolute; bottom: 100px; width: 100%; height: 2px; background: white; box-shadow: 0 0 10px white; }
+    </style>
+</head>
+<body>
+
+    <div id="score">0</div>
+
+    <div id="menu">
+        <h1 style="color:var(--neon)">AURA SYNC</h1>
+        <button class="btn" onclick="start('borderline.mp3', 120, 7)">PLAY: BORDERLINE</button>
+        <button class="btn" onclick="start('gangnam.mp3', 132, 10)">PLAY: GANGNAM STYLE</button>
+    </div>
+
+    <div id="game-container">
+        <div class="lane" style="left:0"></div>
+        <div class="lane" style="left:100px"></div>
+        <div class="lane" style="left:200px"></div>
+        <div class="lane" style="left:300px"></div>
+        <div class="hit-line"></div>
+    </div>
+
+    <script>
+        const container = document.getElementById('game-container');
+        const scoreEl = document.getElementById('score');
+        const menu = document.getElementById('menu');
+        let audio = new Audio();
+        let tiles = [];
+        let score = 0;
+        let active = false;
+        let speed = 7;
+
+        function start(file, bpm, s) {
+            // Сброс настроек
+            score = 0;
+            scoreEl.innerText = score;
+            speed = s;
+            tiles.forEach(t => t.el.remove());
+            tiles = [];
+            
+            // Настройка аудио
+            audio.src = file;
+            audio.play().then(() => {
+                active = true;
+                menu.style.display = 'none';
+                spawn(bpm);
+                draw();
+            }).catch(err => {
+                alert("Ошибка: Браузер не нашел файл " + file + ". Проверь, что он лежит в той же папке!");
+            });
+        }
+
+        function spawn(bpm) {
+            if(!active) return;
+            const lane = Math.floor(Math.random() * 4);
+            const el = document.createElement('div');
+            el.className = 'tile';
+            el.style.left = (lane * 100) + 'px';
+            el.style.top = '-150px';
+            container.appendChild(el);
+            tiles.push({ el, y: -150, lane });
+            
+            setTimeout(() => spawn(bpm), (60000 / bpm));
+        }
+
+        function draw() {
+            if(!active) return;
+            for(let i = tiles.length - 1; i >= 0; i--) {
+                let t = tiles[i];
+                t.y += speed;
+                t.el.style.top = t.y + 'px';
+                if(t.y > window.innerHeight) { 
+                    active = false;
+                    audio.pause();
+                    menu.style.display = 'flex';
+                    alert("Игра окончена! Твой счет: " + score);
+                }
+            }
+            requestAnimationFrame(draw);
+        }
+
+        window.onkeydown = (e) => {
+            const keys = { 'KeyD': 0, 'KeyF': 1, 'KeyJ': 2, 'KeyK': 3 };
+            if(e.code in keys && active) {
+                const lane = keys[e.code];
+                for(let i = 0; i < tiles.length; i++) {
+                    let t = tiles[i];
+                    if(t.lane === lane && t.y > window.innerHeight - 300) {
+                        t.el.remove();
+                        tiles.splice(i, 1);
+                        score += 100;
+                        scoreEl.innerText = score;
+                        break;
+                    }
+                }
+            }
+        };
+    </script>
+</body>
+</html>
